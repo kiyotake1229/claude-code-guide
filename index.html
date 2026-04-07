@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code 効率化ガイド</title>
+<style>
+  :root {
+    --bg: #0d0d12;
+    --surface: #13131a;
+    --surface2: #1a1a26;
+    --border: #2a2a40;
+    --accent: #7c6af7;
+    --accent2: #a78bfa;
+    --accent3: #38bdf8;
+    --green: #34d399;
+    --orange: #fb923c;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --tag-bg: #1e1e30;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ---- NAV ---- */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(13,13,18,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  .nav-logo svg { color: var(--accent2); }
+
+  .nav-links {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  /* ---- HERO ---- */
+  .hero {
+    padding: 140px 32px 80px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 800px; height: 400px;
+    background: radial-gradient(ellipse, rgba(124,106,247,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(124,106,247,0.1);
+    border: 1px solid rgba(124,106,247,0.3);
+    color: var(--accent2);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 100px;
+    margin-bottom: 24px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero p {
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 520px;
+    margin: 0 auto 40px;
+  }
+
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 48px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ---- SECTIONS ---- */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 32px 80px;
+  }
+
+  .section {
+    margin-bottom: 80px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .section-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .icon-purple { background: rgba(124,106,247,0.15); color: var(--accent2); }
+  .icon-blue   { background: rgba(56,189,248,0.15);  color: var(--accent3); }
+  .icon-green  { background: rgba(52,211,153,0.15);  color: var(--green); }
+  .icon-orange { background: rgba(251,146,60,0.15);  color: var(--orange); }
+
+  .section-title {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .section-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ---- SHORTCUT GRID ---- */
+  .shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+
+  .shortcut-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  .shortcut-card:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+    transform: translateY(-1px);
+  }
+
+  .kbd-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    min-width: 110px;
+  }
+
+  kbd {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-bottom: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: var(--accent2);
+    white-space: nowrap;
+  }
+
+  .shortcut-info h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .shortcut-info p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .plus { color: var(--muted); font-size: 11px; }
+
+  /* ---- COMMAND TABLE ---- */
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+
+  .cmd-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    transition: all 0.2s;
+  }
+
+  .cmd-card:hover {
+    border-color: var(--accent3);
+    background: var(--surface2);
+  }
+
+  .cmd-tag {
+    display: inline-block;
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.25);
+    color: var(--accent3);
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+
+  .cmd-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .cmd-card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ---- TIPS ---- */
+  .tips-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .tip-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .tip-card:hover {
+    border-color: var(--green);
+  }
+
+  .tip-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .tip-num {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: rgba(52,211,153,0.1);
+    border: 1px solid rgba(52,211,153,0.25);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .tip-title {
+    font-size: 15px;
+    font-weight: 600;
+    flex: 1;
+  }
+
+  .tip-arrow {
+    color: var(--muted);
+    transition: transform 0.3s;
+    font-size: 12px;
+  }
+
+  .tip-card.open .tip-arrow {
+    transform: rotate(180deg);
+  }
+
+  .tip-body {
+    display: none;
+    padding: 0 20px 20px;
+  }
+
+  .tip-card.open .tip-body {
+    display: block;
+  }
+
+  .tip-before-after {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 600px) {
+    .tip-before-after { grid-template-columns: 1fr; }
+  }
+
+  .before, .after {
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .before {
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.2);
+  }
+
+  .after {
+    background: rgba(52,211,153,0.08);
+    border: 1px solid rgba(52,211,153,0.2);
+  }
+
+  .before-label {
+    color: #f87171;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .after-label {
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .tip-body p {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 4px;
+    line-height: 1.6;
+  }
+
+  /* ---- CODE BLOCKS ---- */
+  pre {
+    background: #0a0a10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    font-size: 12px;
+    color: #a5b4fc;
+    overflow-x: auto;
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+
+  .comment { color: var(--muted); }
+  .key { color: var(--accent2); }
+  .val { color: var(--green); }
+
+  /* ---- PRIORITY TABLE ---- */
+  .priority-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .pt-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 100px 120px;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    transition: background 0.15s;
+  }
+
+  .pt-row:last-child { border-bottom: none; }
+  .pt-row:hover { background: var(--surface2); }
+
+  .pt-row.header {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  .pt-row.header:hover { background: transparent; }
+
+  .stars { color: var(--accent2); font-size: 13px; }
+
+  .pt-item { font-size: 13px; font-weight: 500; }
+  .pt-time { font-size: 12px; color: var(--muted); }
+
+  .badge-effect {
+    display: inline-block;
+    background: rgba(52,211,153,0.1);
+    border: 1px solid rgba(52,211,153,0.25);
+    color: var(--green);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  /* ---- FOOTER ---- */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* ---- SCROLLBAR ---- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ---- ANIMATIONS ---- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-up {
+    opacity: 0;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  .fade-up:nth-child(1) { animation-delay: 0.1s; }
+  .fade-up:nth-child(2) { animation-delay: 0.2s; }
+  .fade-up:nth-child(3) { animation-delay: 0.3s; }
+  .fade-up:nth-child(4) { animation-delay: 0.4s; }
+
+  /* ---- Highlight on scroll ---- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---- TABS ---- */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 7px 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  @media (max-width: 768px) {
+    nav { padding: 0 16px; }
+    .nav-links { display: none; }
+    .hero { padding: 100px 16px 60px; }
+    .container { padding: 0 16px 60px; }
+    .pt-row { grid-template-columns: 60px 1fr; }
+    .pt-time, .badge-effect { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+    </svg>
+    Claude Code 効率化ガイド
+  </div>
+  <div class="nav-links">
+    <a href="#shortcuts" class="nav-link">ショートカット</a>
+    <a href="#commands" class="nav-link">コマンド</a>
+    <a href="#tips" class="nav-link">改善Tips</a>
+    <a href="#priority" class="nav-link">優先リスト</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+    Claude Code マスターガイド
+  </div>
+  <h1>知って得する<br>使い方の全て</h1>
+  <p>ショートカット・スラッシュコマンド・自動化Tips を一か所にまとめた実践ガイド</p>
+  <div class="hero-stats">
+    <div class="stat fade-up">
+      <div class="stat-num">15+</div>
+      <div class="stat-label">ショートカット</div>
+    </div>
+    <div class="stat fade-up">
+      <div class="stat-num">20+</div>
+      <div class="stat-label">スラッシュコマンド</div>
+    </div>
+    <div class="stat fade-up">
+      <div class="stat-num">6</div>
+      <div class="stat-label">改善パターン</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container">
+
+  <!-- SHORTCUTS -->
+  <div class="section reveal" id="shortcuts">
+    <div class="section-header">
+      <div class="section-icon icon-purple">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="6" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>
+        </svg>
+      </div>
+      <div>
+        <div class="section-title">ショートカット</div>
+        <div class="section-subtitle">毎回使う操作をキーで素早く</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab(this, 'tab-essential')">必須</div>
+      <div class="tab" onclick="switchTab(this, 'tab-edit')">編集</div>
+      <div class="tab" onclick="switchTab(this, 'tab-mode')">モード</div>
+    </div>
+
+    <div id="tab-essential" class="tab-content active">
+      <div class="shortcut-grid">
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Esc</kbd></div>
+          <div class="shortcut-info">
+            <h4>実行を中断</h4>
+            <p>プロンプトを再編集できる状態に戻る</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Esc</kbd><span class="plus">×2</span></div>
+          <div class="shortcut-info">
+            <h4>前の状態に巻き戻し</h4>
+            <p>失敗したら即リセット</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Shift</kbd><span class="plus">+</span><kbd>Tab</kbd></div>
+          <div class="shortcut-info">
+            <h4>許可モード切り替え</h4>
+            <p>default → acceptEdits → plan → auto を循環</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>B</kbd></div>
+          <div class="shortcut-info">
+            <h4>バックグラウンド実行</h4>
+            <p>実行中のタスクをBGに回して操作を続ける</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>T</kbd></div>
+          <div class="shortcut-info">
+            <h4>タスク一覧</h4>
+            <p>進行中タスクの表示/非表示</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>L</kbd></div>
+          <div class="shortcut-info">
+            <h4>画面リセット</h4>
+            <p>表示をクリア（履歴は保持）</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-edit" class="tab-content">
+      <div class="shortcut-grid">
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>K</kbd></div>
+          <div class="shortcut-info">
+            <h4>行末まで削除</h4>
+            <p>カーソルから末尾の文字を削除（Ctrl+Yで復元）</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>U</kbd></div>
+          <div class="shortcut-info">
+            <h4>行頭まで削除</h4>
+            <p>カーソルより前の文字を全削除</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>Y</kbd></div>
+          <div class="shortcut-info">
+            <h4>削除テキストを復元</h4>
+            <p>Ctrl+K/U で消した内容をペースト</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>G</kbd></div>
+          <div class="shortcut-info">
+            <h4>外部エディタで編集</h4>
+            <p>長いプロンプトを $EDITOR で書く</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>R</kbd></div>
+          <div class="shortcut-info">
+            <h4>履歴検索</h4>
+            <p>過去のプロンプトをインクリメンタル検索</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Shift</kbd><span class="plus">+</span><kbd>Enter</kbd></div>
+          <div class="shortcut-info">
+            <h4>改行して入力継続</h4>
+            <p>送信せずにプロンプト内で改行（iTerm2/WezTerm）</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-mode" class="tab-content">
+      <div class="shortcut-grid">
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Alt</kbd><span class="plus">+</span><kbd>P</kbd></div>
+          <div class="shortcut-info">
+            <h4>Plan モード切り替え</h4>
+            <p>実装前に計画だけ確認するモード</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Alt</kbd><span class="plus">+</span><kbd>T</kbd></div>
+          <div class="shortcut-info">
+            <h4>思考モード (Extended Thinking)</h4>
+            <p>複雑な問題をより深く考えさせる</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Alt</kbd><span class="plus">+</span><kbd>O</kbd></div>
+          <div class="shortcut-info">
+            <h4>Fast モード</h4>
+            <p>高速出力モードのON/OFF</p>
+          </div>
+        </div>
+        <div class="shortcut-card">
+          <div class="kbd-group"><kbd>Ctrl</kbd><span class="plus">+</span><kbd>O</kbd></div>
+          <div class="shortcut-info">
+            <h4>詳細出力</h4>
+            <p>MCP読み取り・検索結果を展開して表示</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMANDS -->
+  <div class="section reveal" id="commands">
+    <div class="section-header">
+      <div class="section-icon icon-blue">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+      </div>
+      <div>
+        <div class="section-title">スラッシュコマンド</div>
+        <div class="section-subtitle">/ から始まるビルトインコマンド一覧</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab(this, 'tab-freq')">よく使う</div>
+      <div class="tab" onclick="switchTab(this, 'tab-context')">コンテキスト管理</div>
+      <div class="tab" onclick="switchTab(this, 'tab-dev')">開発サポート</div>
+    </div>
+
+    <div id="tab-freq" class="tab-content active">
+      <div class="cmd-grid">
+        <div class="cmd-card">
+          <div class="cmd-tag">/plan</div>
+          <h4>計画を立ててから実装</h4>
+          <p>複数ファイル変更時に、変更内容をレビューしてから承認できる。大きな変更前に必ず使う。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/diff</div>
+          <h4>変更差分を確認</h4>
+          <p>コミット前に変更内容をブラウザで確認。不要な変更を防げる。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/clear</div>
+          <h4>コンテキスト初期化</h4>
+          <p>新しいタスクに切り替えるときに実行。トークン消費をリセット。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/cost</div>
+          <h4>トークン使用量確認</h4>
+          <p>セッションのトークン・コストを確認。使いすぎの検知に。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/memory</div>
+          <h4>Auto Memory 管理</h4>
+          <p>Claudeが記憶している内容を確認・編集。意図しない記憶を修正できる。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/init</div>
+          <h4>CLAUDE.md 自動生成</h4>
+          <p>プロジェクトのコードを解析してCLAUDE.mdを生成。新プロジェクト開始時に実行。</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-context" class="tab-content">
+      <div class="cmd-grid">
+        <div class="cmd-card">
+          <div class="cmd-tag">/compact</div>
+          <h4>会話を圧縮</h4>
+          <p>長いセッションの会話を要約して圧縮。重要情報を保持しながらトークンを節約。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/context</div>
+          <h4>コンテキスト使用量</h4>
+          <p>グリッド形式でコンテキスト消費量を可視化。最適化の提案も表示。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/btw &lt;質問&gt;</div>
+          <h4>サイド質問</h4>
+          <p>軽い質問をコンテキストに追加せず確認。本流を汚さずに確認できる。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/rewind</div>
+          <h4>巻き戻し</h4>
+          <p>コード・会話を選択して復元。失敗した変更から素早く回復。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/checkpoint</div>
+          <h4>チェックポイント作成</h4>
+          <p>現在の状態をチェックポイントとして保存。後で /rewind で戻れる。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/branch</div>
+          <h4>セッション分岐</h4>
+          <p>現在の状態から別ブランチで並行実験。異なるアプローチを試せる。</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-dev" class="tab-content">
+      <div class="cmd-grid">
+        <div class="cmd-card">
+          <div class="cmd-tag">/permissions</div>
+          <h4>許可設定 UI</h4>
+          <p>ツールの許可・拒否ルールをUIで管理。毎回の確認クリックをなくせる。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/hooks</div>
+          <h4>Hook設定確認</h4>
+          <p>自動化フック（ファイル保存後にテスト実行など）の設定を確認。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/mcp</div>
+          <h4>MCP サーバー管理</h4>
+          <p>外部ツール（GitHub、Slack、DBなど）の接続を管理。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/skills</div>
+          <h4>スキル一覧</h4>
+          <p>登録済みカスタムスキルの確認。/commit や /review-pr 等も表示される。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/stats</div>
+          <h4>使用統計</h4>
+          <p>日別・セッション別の使用量統計。作業パターンの分析に。</p>
+        </div>
+        <div class="cmd-card">
+          <div class="cmd-tag">/config</div>
+          <h4>設定UI</h4>
+          <p>モデル・テーマ・出力形式などをUIで変更。/model で直接変更も可。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIPS -->
+  <div class="section reveal" id="tips">
+    <div class="section-header">
+      <div class="section-icon icon-green">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="section-title">非効率パターンと改善策</div>
+        <div class="section-subtitle">よくある失敗をクリックで確認</div>
+      </div>
+    </div>
+
+    <div class="tips-list">
+
+      <div class="tip-card" onclick="toggleTip(this)">
+        <div class="tip-header">
+          <div class="tip-num">01</div>
+          <div class="tip-title">毎回同じ確認ダイアログが出る</div>
+          <div class="tip-arrow">▼</div>
+        </div>
+        <div class="tip-body">
+          <p>Permission を <code style="color:var(--accent2)">auto</code> に設定すると、安全と判断される操作は自動承認される。</p>
+          <div class="tip-before-after">
+            <div class="before">
+              <div class="before-label">改善前</div>
+              毎回 "npm test 実行してもいい？" の確認クリックが発生<br><br>
+              セッションごとに 5〜10回ムダなクリック
+            </div>
+            <div class="after">
+              <div class="after-label">改善後</div>
+              <code style="color:var(--green)">/permissions</code> を開いて<br>
+              <code style="color:var(--green)">Bash(npm *)</code> を許可リストに追加<br><br>
+              ✓ クリック 0回に
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-card" onclick="toggleTip(this)">
+        <div class="tip-header">
+          <div class="tip-num">02</div>
+          <div class="tip-title">プロンプトが曖昧で何度も修正が発生する</div>
+          <div class="tip-arrow">▼</div>
+        </div>
+        <div class="tip-body">
+          <p>依頼の最初にテストケース・期待する動作を具体的に渡すと、修正回数が激減する。</p>
+          <div class="tip-before-after">
+            <div class="before">
+              <div class="before-label">改善前</div>
+              「メール検証関数を作って」<br><br>
+              → ちょっと違う → 修正 → まだ違う → 修正…<br>
+              3〜5往復
+            </div>
+            <div class="after">
+              <div class="after-label">改善後</div>
+              「validateEmail を実装。<br>
+              'a@b.com' → true<br>
+              'invalid' → false<br>
+              実装後 npm test で確認」<br><br>
+              ✓ 1回で完成
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-card" onclick="toggleTip(this)">
+        <div class="tip-header">
+          <div class="tip-num">03</div>
+          <div class="tip-title">長いセッションでClaude が迷い始める</div>
+          <div class="tip-arrow">▼</div>
+        </div>
+        <div class="tip-body">
+          <p>1セッションを使い続けると、コンテキストが肥大化して品質が下がる。2〜3時間ごとに区切る。</p>
+          <div class="tip-before-after">
+            <div class="before">
+              <div class="before-label">改善前</div>
+              8時間同じセッション継続<br>
+              → コンテキスト満杯<br>
+              → 指示を「忘れる」<br>
+              → 品質低下・コスト増
+            </div>
+            <div class="after">
+              <div class="after-label">改善後</div>
+              2〜3時間で <code style="color:var(--green)">/compact</code> または <code style="color:var(--green)">/clear</code><br><br>
+              <code style="color:var(--green)">claude --continue</code> で再開<br><br>
+              ✓ トークン30%削減
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-card" onclick="toggleTip(this)">
+        <div class="tip-header">
+          <div class="tip-num">04</div>
+          <div class="tip-title">CLAUDE.md が肥大化して無視される</div>
+          <div class="tip-arrow">▼</div>
+        </div>
+        <div class="tip-body">
+          <p>CLAUDE.md は 150行以内が目安。詳細ルールは .claude/rules/ に分割する。</p>
+          <pre><span class="comment"># NG: 500行の CLAUDE.md（読み飛ばされる）</span>
+
+<span class="comment"># OK: ファイルを分割</span>
+.claude/
+├── CLAUDE.md          <span class="comment"># コアルール 150行以内</span>
+└── rules/
+    ├── testing.md     <span class="comment"># テスト規約</span>
+    ├── api-design.md  <span class="comment"># API設計</span>
+    └── security.md    <span class="comment"># セキュリティ</span></pre>
+        </div>
+      </div>
+
+      <div class="tip-card" onclick="toggleTip(this)">
+        <div class="tip-header">
+          <div class="tip-num">05</div>
+          <div class="tip-title">コミット前に余計な変更が混入する</div>
+          <div class="tip-arrow">▼</div>
+        </div>
+        <div class="tip-body">
+          <p><code style="color:var(--accent2)">/diff</code> コマンドで変更内容をブラウザ形式で確認してからコミットする習慣をつける。</p>
+          <div class="tip-before-after">
+            <div class="before">
+              <div class="before-label">改善前</div>
+              git commit → 後で気づく<br>
+              「あ、関係ないファイルも変わってた」<br><br>
+              リバート作業が発生
+            </div>
+            <div class="after">
+              <div class="after-label">改善後</div>
+              実装完了 →<br>
+              <code style="color:var(--green)">/diff</code> で差分確認 →<br>
+              不要行を削除 → commit<br><br>
+              ✓ クリーンなコミット
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-card" onclick="toggleTip(this)">
+        <div class="tip-header">
+          <div class="tip-num">06</div>
+          <div class="tip-title">繰り返し作業をいちいち手で指示している</div>
+          <div class="tip-arrow">▼</div>
+        </div>
+        <div class="tip-body">
+          <p>よく使う手順はスキルとして登録すると、短いコマンドで呼び出せる。</p>
+          <pre><span class="comment"># ~/.claude/skills/setup/SKILL.md</span>
+<span class="key">---
+name:</span> <span class="val">setup</span>
+<span class="key">description:</span> <span class="val">新規プロジェクト初期セットアップ</span>
+<span class="key">---</span>
+1. npm install
+2. npm run build
+3. npm test
+4. /init で CLAUDE.md 生成
+5. 初回 commit: "Initial setup"
+
+<span class="comment"># 使い方: /setup</span></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PRIORITY -->
+  <div class="section reveal" id="priority">
+    <div class="section-header">
+      <div class="section-icon icon-orange">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="section-title">今すぐやるべき優先リスト</div>
+        <div class="section-subtitle">効果が高い順に並べた実行リスト</div>
+      </div>
+    </div>
+
+    <div class="priority-table">
+      <div class="pt-row header">
+        <div>優先度</div>
+        <div>やること</div>
+        <div>時間</div>
+        <div>効果</div>
+      </div>
+      <div class="pt-row">
+        <div class="stars">★★★</div>
+        <div class="pt-item"><code style="color:var(--accent2)">/permissions</code> で Bash 許可追加・auto モードに変更</div>
+        <div class="pt-time">5分</div>
+        <div><span class="badge-effect">クリック 70%減</span></div>
+      </div>
+      <div class="pt-row">
+        <div class="stars">★★★</div>
+        <div class="pt-item"><code style="color:var(--accent2)">/init</code> で各プロジェクトの CLAUDE.md を最新化</div>
+        <div class="pt-time">10分</div>
+        <div><span class="badge-effect">精度 30%向上</span></div>
+      </div>
+      <div class="pt-row">
+        <div class="stars">★★★</div>
+        <div class="pt-item">コミット前に必ず <code style="color:var(--accent2)">/diff</code> で差分確認する習慣</div>
+        <div class="pt-time">即時</div>
+        <div><span class="badge-effect">ミス 80%減</span></div>
+      </div>
+      <div class="pt-row">
+        <div class="stars">★★</div>
+        <div class="pt-item">CLAUDE.md を 150行以内に削減 + rules/ に分割</div>
+        <div class="pt-time">20分</div>
+        <div><span class="badge-effect">遵守率 2倍</span></div>
+      </div>
+      <div class="pt-row">
+        <div class="stars">★★</div>
+        <div class="pt-item">よく使う手順を <code style="color:var(--accent2)">~/.claude/skills/</code> にスキル化</div>
+        <div class="pt-time">15分</div>
+        <div><span class="badge-effect">反復作業ゼロ</span></div>
+      </div>
+      <div class="pt-row">
+        <div class="stars">★</div>
+        <div class="pt-item"><code style="color:var(--accent2)">/memory</code> を月1回レビューして古い記憶を整理</div>
+        <div class="pt-time">10分</div>
+        <div><span class="badge-effect">精度維持</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  Claude Code 効率化ガイド — 2026年版
+</footer>
+
+<script>
+  // Tab switching
+  function switchTab(el, targetId) {
+    const parent = el.closest('.section') || document;
+    const tabs = el.parentElement.querySelectorAll('.tab');
+    tabs.forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+
+    // find sibling tab-contents
+    const container = el.parentElement.nextElementSibling;
+    let sibling = container;
+    // walk siblings to find all tab-contents
+    const allContents = [];
+    let s = el.parentElement;
+    while (s.nextElementSibling) {
+      s = s.nextElementSibling;
+      if (s.classList.contains('tab-content')) allContents.push(s);
+    }
+    allContents.forEach(c => c.classList.remove('active'));
+    const target = document.getElementById(targetId);
+    if (target) target.classList.add('active');
+  }
+
+  // Accordion
+  function toggleTip(el) {
+    el.classList.toggle('open');
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.08 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('.section[id]');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 120) current = s.id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
